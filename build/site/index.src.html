@@ -1585,12 +1585,12 @@ function heroCard(){const {mode,games}=heroSlate();const live=games.filter(g=>g.
   const day=games[0]?dt(games[0].d).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}):'';
   const soon=games[0]&&(+dt(games[0].d)-Date.now())<6*864e5;
   const head=mode==='over'?'That\u2019s the season':mode==='next'?esc(dt(games[0].d).toLocaleDateString(undefined,soon?{weekday:'long'}:{month:'short',day:'numeric'})):live?'Live now':fin===n?'That\u2019s a wrap':'Game day';
-  const sub=mode==='over'?'Final standings and stats are below.':mode==='next'?`${n} game${n>1?'s':''} on ${esc(day)}.`:live?`${live} of ${n} game${n>1?'s':''} on the ice now.`:fin===n?`${n===1?'Today\u2019s game is':n===2?'Both games are':`All ${n} games are`} final.`:`${n} game${n>1?'s':''} today${fin?`, ${fin} final`:''}.`;
+  const sub=mode==='over'?'Final standings and stats are below.':mode==='next'?`${n} game${n>1?'s':''} on ${esc(day)}.`:live?`${live} of ${n} game${n>1?'s':''} on the ice now.`:fin===n?'':`${n} game${n>1?'s':''} today${fin?`, ${fin} final`:''}.`;
   const pill=mode==='today'?(live?`<span class="hpill on">${LIVESVG}Live</span>`:'<span class="hpill">Game day</span>'):mode==='next'?'<span class="hpill nx">Next up</span>':'';
   const tick=heroTicker(),row=tick.map(x=>`<span class="hti">${x}</span>`).join('');
   return `<section class="ihero"><div class="hbg">${heroRink()}</div>
    <div class="hin"><div class="hey">${pill}<span>${mode==='today'?esc(day)+' · ':''}${esc(D.season)}</span></div>
-    <h1>${head}</h1><p class="hsub">${sub}</p>
+    <h1>${head}</h1>${sub?`<p class="hsub">${sub}</p>`:''}
     ${games.length?`<div class="hgames">${games.map(heroChip).join('')}</div>`:''}
     <div class="hbtn"><a class="btn hb1" href="#home" data-focusq>${NHL?'Find a player':'Find a shift'}</a><a class="btn" href="#guess">${(()=>{const d=GKEY(),st=gLoad(d),a=guessAnswer(d);return !a?'Daily puzzle':st.g.includes(a)?'Puzzle solved':st.g.length>=6?'Puzzle done':st.g.length?`Daily puzzle · ${6-st.g.length} left`:'Daily puzzle'})()}</a><a class="btn" href="#scores">Full schedule</a></div></div>
    <div class="htick" style="--n:${tick.length}"><div class="htt"><div class="htg">${row}</div><div class="htg" aria-hidden="true" inert>${row}</div></div></div></section>`}
