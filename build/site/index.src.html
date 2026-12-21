@@ -328,11 +328,14 @@ const dt=iso=>new Date(iso);
 const dshort=iso=>dt(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const dlong=iso=>dt(iso).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const dtime=iso=>dt(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
-const upd=()=>new Date(D.asOf).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const LV={on:/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname)&&!/[?&]nolive\b/.test(location.search),ms:+(/[?&]lvms=(\d+)/.exec(location.search)||[])[1]||3e4,at:0,fails:0,timer:0,n:0,busy:0,dirty:0};
+const upd=()=>new Date(Math.max(+new Date(D.asOf),LV.at)).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const lst=g=>{const m=/^0?0:00\s+(\S+)/.exec(g.st||'');return m?'End of '+m[1]:(/\d/.test(g.st||'')?g.st:'')};
 const res=g=>g.f?('Final'+(g.k?' '+g.k:'')):(g.live?`Live · ${lst(g)?lst(g)+' · ':''}as of ${upd()}`:dtime(g.d));
 const LIVESVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.3 1.4a1.3 1.3 0 0 1 1.8.5 1.3 1.3 0 0 1-.4 1.7L10.6 16.6c-.5.9-1.5 1.5-2.6 1.5H2.4a1.3 1.3 0 1 1 0-2.6H8c.2 0 .4-.1.5-.3z"/><ellipse cx="17.4" cy="19.2" rx="4.4" ry="2.2" fill="currentColor"/></svg>';
-const liveTag=g=>`<span class="livebadge" title="In progress, as of ${esc(upd())}">${LIVESVG}LIVE</span>`;
+const liveTag=g=>`<span class="livebadge" title="${LV.on?'In progress. The score refreshes every 30 seconds.':'In progress, as of '+esc(upd())}">${LIVESVG}LIVE</span>`;
+const lvTxt=(g,k)=>k==='c'?(lst(g)?' '+lst(g):''):[lst(g),'as of '+upd()].filter(Boolean).join(' · ');
+const lvc=(g,k)=>`<span data-lg="${g.id}" data-lk="${k}">${esc(lvTxt(g,k))}</span>`;
 const pct=(a,b,d=1)=>b?(100*a/b).toFixed(d):'–';
 
 /* ---------- video: map game time to replay time ---------- */
@@ -361,7 +364,7 @@ const gopp=(gid,s)=>s==='h'?G[gid].v:G[gid].h;
 /* ---------- shared bits ---------- */
 function gcard(g){
   const vw=g.vs>g.hs,hw=g.hs>g.vs,done=g.f||g.live;
-  return `<a class="card gc${g.live?' is-live':''}" href="#game-${g.id}" style="--c1:${tcol(g.v)};--c2:${tcol(g.h)}"><div class="meta"><span>${dshort(g.d)}</span><span>${g.live?`${liveTag(g)}${lst(g)?' '+esc(lst(g)):''}`:esc(res(g))}</span></div>
+  return `<a class="card gc${g.live?' is-live':''}" href="#game-${g.id}" style="--c1:${tcol(g.v)};--c2:${tcol(g.h)}"><div class="meta"><span>${dshort(g.d)}</span><span>${g.live?`${liveTag(g)}${lvc(g,'c')}`:esc(res(g))}</span></div>
    <div class="row ${g.f&&!vw?'lose':''}">${tb(g.v)}<span class="nm">${esc(T(g.v).k)}</span><span class="sc" ${done&&vw?`style="color:${tcText(g.v)}"`:''}>${done?g.vs:(wpH(g.id)!=null?`<small class="wp" title="Win chance from team ratings">${Math.round((1-wpH(g.id))*100)}%</small>`:'')}</span></div>
    <div class="row ${g.f&&!hw?'lose':''}">${tb(g.h)}<span class="nm">${esc(T(g.h).k)}</span><span class="sc" ${done&&hw?`style="color:${tcText(g.h)}"`:''}>${done?g.hs:(wpH(g.id)!=null?`<small class="wp" title="Win chance from team ratings">${Math.round(wpH(g.id)*100)}%</small>`:'')}</span></div></a>`;
 }
@@ -599,7 +602,7 @@ function shiftView(id,gid,ssel){
 function vGame(gid,mode){
   const g=G[gid];if(!g)return nf();const b=D.box[gid];
   const sbSide=tid=>`<div class="side" style="--c:${tcol(tid)};--fg:${tfg(tid)};box-shadow:inset 0 -6px 0 ${tacc(tid)}"><a href="#team-${esc(T(tid).c)}"><b>${esc(T(tid).c)}</b></a><span>${esc(T(tid).n)}</span>${b?`<span>${b.ts[tid===g.h?'h':'v'].sog} shots</span>`:''}</div>`;
-  const head=`<section class="sb2">${sbSide(g.v)}<div class="mid"><div class="score">${g.f||g.live?`<span>${g.vs}</span><i>–</i><span>${g.hs}</span>`:'<i>at</i>'}</div><div class="sbst">${g.live?liveTag(g)+esc([lst(g),'as of '+upd()].filter(Boolean).join(' · ')):esc(res(g))}</div></div>${sbSide(g.h)}<!--STRIP--><div class="meta">${dlong(g.d)} · ${esc(g.ven)}${b&&b.info.att?' · '+b.info.att.toLocaleString()+' fans':''}${wpH(gid)!=null?` · ${g.f||g.live?'Pregame win chance':'Win chance'}: ${wpTxt(g)}`:''}</div></section>`;
+  const head=`<section class="sb2">${sbSide(g.v)}<div class="mid"><div class="score">${g.f||g.live?`<span>${g.vs}</span><i>–</i><span>${g.hs}</span>`:'<i>at</i>'}</div><div class="sbst">${g.live?liveTag(g)+lvc(g,'f'):esc(res(g))}</div></div>${sbSide(g.h)}<!--STRIP--><div class="meta">${dlong(g.d)} · ${esc(g.ven)}${b&&b.info.att?' · '+b.info.att.toLocaleString()+' fans':''}${wpH(gid)!=null?` · ${g.f||g.live?'Pregame win chance':'Win chance'}: ${wpTxt(g)}`:''}</div></section>`;
   if(!b)return head+`<p class="empty">${g.f?'The box score for this game isn\'t loaded yet.':'This game hasn\'t been played yet.'}</p>`;
   const tabs=`<div class="ptabs"><a class="btn ${mode?'':'on'}" href="#game-${gid}">Box score</a><a class="btn ${mode==='shifts'?'on':''}" href="#game-${gid}-shifts">Shift chart</a><a class="btn ${mode==='shots'?'on':''}" href="#game-${gid}-shots">Shot map</a>${vurl(gid)?`<a class="btn" href="${vurl(gid)}" target="_blank" rel="noopener">Full replay on YouTube</a>`:''}</div>`;
   const per=b.per.filter(x=>!/SO|shoot/i.test(x[0]));
@@ -1516,7 +1519,7 @@ function heroChip(g){const done=g.f||g.live,started=+dt(g.d)<=Date.now();
   const sc=x=>done?`<b class="hsc">${x}</b>`:'';
   const fav=!done&&!started&&wpH(g.id)!=null?(()=>{const h=wpH(g.id),t=h>=.5?g.h:g.v;return `<span title="Win chance from team ratings">${esc(T(t).c)} ${Math.round(Math.max(h,1-h)*100)}% to win</span>`})():'';
   const cd=!done&&!started?cdTxt(g.d):'';
-  const stat=g.f?`<b>Final${g.k?' '+esc(g.k):''}</b>`:g.live?`${liveTag(g)}${lst(g)?' '+esc(lst(g)):''}`:started?'<b title="Scores update during the evening">Under way</b>':cd?`<span data-cd="${esc(g.d)}">${cd}</span>`:'';
+  const stat=g.f?`<b>Final${g.k?' '+esc(g.k):''}</b>`:g.live?`${liveTag(g)}${lvc(g,'c')}`:started?'<b title="The score will show here shortly">Under way</b>':cd?`<span data-cd="${esc(g.d)}">${cd}</span>`:'';
   return `<a class="hg${g.live?' is-live':''}" href="#game-${g.id}" style="--c1:${tcol(g.v)};--c2:${tcol(g.h)}"><span class="hgt">${tb(g.v)}${sc(g.vs)}<span class="hat">at</span>${tb(g.h)}${sc(g.hs)}${done?'':`<b class="htm">${esc(dtime(g.d))}</b>`}</span>${stat?`<span class="hgs">${stat}</span>`:''}<span class="hgv">${[fav,esc(g.ven||'')].filter(Boolean).join(' · ')}</span></a>`}
 function heroTicker(){const it=[];const n=x=>x.toLocaleString();
   const st=sortStand(D.stand);if(st[0]&&st[0].gp)it.push(`${tb(st[0].t)} <b>${esc(T(st[0].t).n)}</b> lead the league with ${st[0].pts} points`);
@@ -1615,7 +1618,7 @@ function render(){
   for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+navk);
   const sel=document.querySelector('tr.sel[id]');if(sel&&/-s\d+$/.test(h))document.getElementById('shifts')?.scrollIntoView({block:'start'});else if(!/-g\d+$/.test(h))scrollTo(0,0);else document.getElementById('shifts')?.scrollIntoView({block:'start'});
 }
-let lastG='';addEventListener('hashchange',()=>{say.innerHTML='';const gm=location.hash.match(/^#game-(\d+)/);if(gm&&gm[1]!==lastG){SM={p:'',t:'',pid:'',blk:true};lastG=gm[1]}render()});
+let lastG='';addEventListener('hashchange',()=>{say.innerHTML='';const gm=location.hash.match(/^#game-(\d+)/);if(gm&&gm[1]!==lastG){SM={p:'',t:'',pid:'',blk:true};lastG=gm[1]}render();if(LV.on&&gm&&G[gm[1]]&&G[gm[1]].live&&Date.now()-LV.at>3e3)lvTick()});
 $('#ask').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;const before=location.hash;const msg=find(q);say.innerHTML=msg;if(location.hash===before)render()});
 app.addEventListener('click',e=>{const gl=e.target.closest('[data-goto-lines]');if(gl){SS.tab='tm';SS.view='lines';SS.key='toi';SS.dir=-1;SS.team='';}
   const t=e.target.closest('[data-k],[data-st],[data-sv],[data-conf],[data-ik]');if(!t)return;
@@ -1631,6 +1634,62 @@ app.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='stTeam'){SS.team=t.value;render()}else if(t.id==='stPos'){SS.pos=t.value;render()}else if(t.id==='stRk'){SS.rk=t.checked;render()}
   else if(t.id==='pgame'){location.hash=`player-${t.dataset.p}-g${t.value}`}
   else if(t.id==='lead'){LEAD=Math.max(0,Math.min(30,+t.value||0));try{localStorage.setItem('pwhl.lead',LEAD)}catch(e){}render()}});
+
+/* ---------- live scores: while games are on, the page asks the league's scoreboard every 30 seconds (off on claude.ai, where it can't) ---------- */
+const LVSB='https://lscluster.hockeytech.com/feed/index.php?feed=modulekit&view=scorebar&key=446521baf8c38984&client_code=pwhl&league_id=1&numberofdaysahead=1&numberofdaysback=1&fmt=json',
+ LVGS=gid=>`https://lscluster.hockeytech.com/feed/index.php?feed=statviewfeed&view=gameSummary&game_id=${encodeURIComponent(gid)}&key=694cfeed58c932ee&client_code=pwhl&lang=en&fmt=json`;
+function jsonp(url){return new Promise((ok,no)=>{const cb='azsLv'+(++LV.n),s=document.createElement('script');let t;
+  const end=()=>{clearTimeout(t);window[cb]=()=>{};setTimeout(()=>{delete window[cb]},6e4);s.remove()};
+  t=setTimeout(()=>{end();no(new Error('timeout'))},15000);
+  window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();no(new Error('load'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+function lvApply(list){const big=new Set(),small=new Set();const pn=p=>({'1':'1st','2':'2nd','3':'3rd'})[p]||(/SO/i.test(p)?'SO':/OT/i.test(p)||+p>3?'OT':p);
+  for(const x of list){const g=G[String(x.ID)];if(!g||g.f)continue;
+    const ss=String(x.GameStatusString||''),code=+x.GameStatus,ps=String(x.PeriodNameShort||x.Period||'');let f=0,live=0,st=g.st,k=g.k;
+    if(/final/i.test(ss)||code===4){f=1;st=ss||'Final';k=/SO/.test(ss)||/SO/i.test(ps)?'SO':(/OT/.test(ss)||/OT/i.test(ps)||+x.Period>3?'OT':'')}
+    else if(code===2){live=1;const m=/(\d+):(\d\d)$/.exec(String(x.GameClock||''));st=String(x.Intermission)==='1'?`00:00 ${pn(ps)}`:m?`${m[1].padStart(2,'0')}:${m[2]} ${pn(ps)}`:pn(ps)}
+    else continue;
+    const hs=+x.HomeGoals||0,vs=+x.VisitorGoals||0;
+    if(f!==g.f||live!==g.live||hs!==g.hs||vs!==g.vs||k!==g.k){Object.assign(g,{f,live,hs,vs,st,k});big.add(g.id)}
+    else if(st!==g.st){g.st=st;small.add(g.id)}}
+  return {big,small}}
+/* the same box score shape build_data.py makes, from the league's live game summary */
+function lvBox(gid,s){const b0=D.box[gid]||{},n=x=>{const v=parseInt(x,10);return isNaN(v)?0:v},ms=x=>{const m=/^(\d+):(\d\d)/.exec(String(x??'').trim());return m?+m[1]*60+ +m[2]:null};
+  const side={h:String(s.homeTeam.info.id),v:String(s.visitingTeam.info.id)};
+  const ap=(p,tid)=>{const id=String(p.id);if(!D.pl[id])D.pl[id]={n:`${p.firstName||''} ${p.lastName||''}`.trim(),j:String(p.jerseyNumber??''),pos:p.position||'',sh:'',ht:'',dob:p.birthDate||'',ht2:'',t:tid,f:p.firstName||'',l:p.lastName||''};return id};
+  const b={...b0,per:[],goals:[],pens:[],sk:{},gk:{},ts:{},side};
+  for(const [sd,key] of [['h','homeTeam'],['v','visitingTeam']]){const T_=s[key],st=T_.stats||{};
+    b.ts[sd]={sog:n(st.shots),g:n(st.goals),hit:n(st.hits),ppg:n(st.powerPlayGoals),ppo:n(st.powerPlayOpportunities),pim:n(st.penaltyMinuteCount),fow:n(st.faceoffWins),foa:n(st.faceoffAttempts)};
+    b.sk[sd]=(T_.skaters||[]).map(p=>{const x=p.stats;return [ap(p.info,side[sd]),n(x.goals),n(x.assists),n(x.plusMinus),n(x.shots),n(x.hits),n(x.blockedShots),n(x.faceoffWins),n(x.faceoffAttempts),n(x.penaltyMinutes),ms(x.toi)||0,n(p.starting)]});
+    b.gk[sd]=(T_.goalies||[]).map(p=>{const x=p.stats;return [ap(p.info,side[sd]),ms(x.timeOnIce)||0,n(x.shotsAgainst),n(x.goalsAgainst),n(x.saves),n(p.starting)]})}
+  const FL=[['PP','isPowerPlay'],['SH','isShortHanded'],['EN','isEmptyNet'],['PS','isPenaltyShot'],['GW','isGameWinningGoal']];
+  for(const per of s.periods||[]){const pid=n(per.info.id),ps=per.stats||{};b.per.push([per.info.longName||String(pid),n(ps.visitingGoals),n(ps.homeGoals),n(ps.visitingShots),n(ps.homeShots)]);
+    for(const g of per.goals||[]){const pr=g.properties||{},tid=String(g.team.id);
+      b.goals.push({p:pid,e:ms(g.time),tm:tid===side.h?'h':'v',by:ap(g.scoredBy,tid),n:g.scorerGoalNumber,a:(g.assists||[]).map(a=>ap(a,tid)),an:g.assistNumbers||[],fl:FL.filter(([,f])=>String(pr[f])==='1').map(([k])=>k).join(''),plus:(g.plus_players||[]).map(x=>String(x.id)),minus:(g.minus_players||[]).map(x=>String(x.id))})}
+    for(const p of per.penalties||[]){const tid=String(p.againstTeam.id);
+      b.pens.push({p:pid,e:ms(p.time),tm:tid===side.h?'h':'v',by:p.takenBy?ap(p.takenBy,tid):null,sv:p.servedBy?ap(p.servedBy,tid):null,min:n(p.minutes),d:p.description||'',pp:!!p.isPowerPlay,bench:!!p.isBench})}}
+  if(s.hasShootout&&s.shootoutDetails){const sd=s.shootoutDetails,sh=(a,t)=>(a||[]).map(x=>[ap(x.shooter,t),x.goalie?String(x.goalie.id):'',x.isGoal?1:0,x.isGameWinningGoal?1:0]);
+    b.so={h:sh(sd.homeTeamShots,side.h),v:sh(sd.visitingTeamShots,side.v),w:String((sd.winningTeam||{}).id)===side.h?'h':'v'}}else b.so=b0.so||null;
+  b.stars=(s.mostValuablePlayers||[]).map(m=>String(m.player.info.id));
+  return b}
+function lvRefresh(){const a=document.activeElement;if(a&&app.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){LV.dirty=1;return}
+  const op=[...app.querySelectorAll('details')].map(d=>d.open),y=scrollY;render();
+  const ds=app.querySelectorAll('details');if(ds.length===op.length)ds.forEach((d,i)=>{d.open=op[i]});scrollTo(0,y);LV.dirty=0}
+function lvShow(big,boxed){const h=decodeURIComponent(location.hash.slice(1))||'home';
+  const hit=id=>{const g=G[id];if(h==='home'||h==='scores')return true;const gm=/^game-(\d+)/.exec(h);if(gm)return gm[1]===id;const tm=/^team-(\w+)$/.exec(h);return !!tm&&(T(g.h).c===tm[1]||T(g.v).c===tm[1])};
+  if(boxed||LV.dirty||[...big].some(hit))lvRefresh();
+  else for(const el of app.querySelectorAll('[data-lg]')){const g=G[el.dataset.lg];if(g)el.textContent=lvTxt(g,el.dataset.lk)}}
+function lvWatch(){const now=Date.now();return D.sched.filter(g=>!g.f&&!/TBD|postpon|cancel/i.test(g.st||'')&&+dt(g.d)<now+864e5&&+dt(g.d)>now-432e5)}
+function lvPlan(first){clearTimeout(LV.timer);if(!LV.on||!D||document.hidden)return;const W=lvWatch();if(!W.length)return;
+  const now=Date.now(),go=Math.min(...W.map(g=>+dt(g.d)))-3e5;
+  const wait=go>now?Math.min(go-now,18e5):first?300:LV.fails?Math.min(3e5,LV.ms*2**LV.fails):LV.ms;
+  LV.timer=setTimeout(lvTick,wait)}
+async function lvTick(){if(!LV.on||LV.busy||document.hidden||!lvWatch().length)return;LV.busy=1;
+  try{const d=await jsonp(LVSB);const {big}=lvApply(((d||{}).SiteKit||{}).Scorebar||[]);LV.at=Date.now();LV.fails=0;let boxed=false;
+    const gm=/^#game-(\d+)/.exec(location.hash),gid=gm&&gm[1];
+    if(gid&&G[gid]&&(G[gid].live||big.has(gid))){try{const s=await jsonp(LVGS(gid));if(s&&s.homeTeam){const nb=lvBox(gid,s);if(JSON.stringify(nb)!==JSON.stringify(D.box[gid])){D.box[gid]=nb;boxed=true}}}catch(e){}}
+    lvShow(big,boxed)}catch(e){LV.fails++}finally{LV.busy=0;lvPlan()}}
+window.AZS={LV,G,lvBox,lst,get D(){return D}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!LV.on||!D)return;if(Date.now()-LV.at>LV.ms*.8)lvTick();else lvPlan()});
 
 /* ---------- load ---------- */
 window.claude?.hot?.snapshot?.(()=>({schedTeam,SS,confSplit,IS,q:$('#q').value}));
@@ -1648,7 +1707,7 @@ const start=async(d)=>{
   prep();
   const synced=Object.keys(D.sync).length,boxes=Object.keys(D.box).length;
   $('#foot').innerHTML=`Data from the league's public stats feeds, updated ${esc(new Date(D.asOf).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}. Box scores and shifts for ${boxes} games; replay timestamps lined up to the scoreboard clock for ${synced}. Team badges use each team's own colors. A fan-made page, not affiliated with or endorsed by the PWHL; replays link to the league's YouTube channel.`;
-  render();
+  render();lvPlan(true);
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
