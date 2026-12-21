@@ -1,0 +1,1 @@
+{"coef": [-0.060067, 0.08576, -0.014624, -1.142269, -0.292022, 0.0, 0.289269, 0.573138, -0.473673, -0.638665, -0.154231], "intercept": -0.272991, "features": ["dist", "log1p_dist", "angle", "behind", "rebound", "quality", "type_Snap", "type_Slap", "type_Backhand", "type_Tip", "type_Default"], "train": {"shots": 31824, "goals": 3447, "seasons": ["2026-27 Regular Season"]}}

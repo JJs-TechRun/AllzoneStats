@@ -2,7 +2,7 @@
 usage: [PWHL_SITE=path/to/index.html] python3 sweep.py"""
 import asyncio, json
 from playwright.async_api import async_playwright
-from _common import URL, data, launch, routes
+from _common import URL, PFX, data, launch, routes
 
 
 async def main():
@@ -18,7 +18,7 @@ async def main():
                 await pg.evaluate(f"location.hash={json.dumps(h)}"); await pg.wait_for_timeout(60)
                 if await pg.evaluate("document.documentElement.scrollWidth>innerWidth+1"): ov.append(h)
             for sv in ['5v5', 'pp', 'pk', 'sh', 'spl', 'phy', 'fo', 'bio']:
-                await pg.evaluate("location.hash='stats'"); await pg.wait_for_timeout(50)
+                await pg.evaluate(f"location.hash='{PFX}stats'"); await pg.wait_for_timeout(50)
                 if await pg.query_selector(f'[data-sv="{sv}"]'):
                     await pg.click(f'[data-sv="{sv}"]'); await pg.wait_for_timeout(60)
             print(w, 'pages', len(hs), 'errors', errs[:3], 'overflow', ov[:5])

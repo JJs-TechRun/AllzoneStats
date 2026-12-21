@@ -25,3 +25,13 @@ The replay-sync scripts (`pending.py`, `capture.js`, `ocr_bits.py`, `sync_game.p
 ## Checking the page
 
 `checks/` has Playwright scripts that load the built page (build/site/index.html by default, or set PWHL_SITE): `sweep.py` opens every page at desktop and phone width and reports errors or sideways overflow, `shoot.py` and `banner.py` take screenshots, and `spacing.py` flags cramped or uneven spacing.
+
+## NHL
+
+The site also has an NHL side (the PWHL | NHL switch at the top, or links starting `#nhl/`). `build/fetch_nhl.py` pulls the
+season from the NHL's public feeds (api-web.nhle.com and api.nhle.com) and reshapes it into the same layout as the PWHL feed,
+so the same `build_data.py` builds it: `python3 fetch_nhl.py nhl/raw.json && AZS_DIR=nhl python3 build_data.py` writes
+`build/nhl/site/data.json`, published as `nhl.json`. Finished games are kept in `build/nhl/cache/` (a GitHub Actions cache
+between runs). NHL xG comes from `build/nhl/xg_model.json`, fitted on NHL shots by `AZS_DIR=nhl python3 xg_fit.py`.
+There are no replay links on the NHL side, and the NHL feed doesn't allow live scores from a web page, so NHL scores update
+with the 10-minute rebuild. Not affiliated with the NHL either.

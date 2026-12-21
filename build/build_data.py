@@ -2,8 +2,10 @@
 """Turn raw league feeds (raw.json) + video sync (sync.json, optional) into site/data.js."""
 import json, os, re, sys, datetime, math
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.abspath(os.environ.get('AZS_DIR') or os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 raw = json.load(open(os.path.join(HERE, 'raw.json')))
+LEAGUE = raw.get('league', 'pwhl')
 sync_path = os.path.join(HERE, 'sync.json')
 sync = json.load(open(sync_path)) if os.path.exists(sync_path) else {}
 
@@ -15,7 +17,9 @@ VIDEO = {  # game id -> YouTube replay id (from the PWHL channel)
     '382': 'blJltiHfP5s',
 }
 extra_video = os.path.join(HERE, 'videos.json')
-if os.path.exists(extra_video):
+if LEAGUE != 'pwhl':
+    VIDEO = {}
+elif os.path.exists(extra_video):
     VIDEO.update(json.load(open(extra_video)))
 
 
@@ -40,6 +44,8 @@ for t in raw['teams']:
     if str(t.get('id')) in ('-1', ''):
         continue
     TEAMS[str(t['id'])] = {'c': t['team_code'], 'n': t['name'], 'k': t.get('nickname', ''), 'conf': ''}
+    if t.get('division'):
+        TEAMS[str(t['id'])]['div'] = t['division']
 code2id = {v['c']: k for k, v in TEAMS.items()}
 for tid, r in raw['rosters'].items():
     if tid in TEAMS and isinstance(r, dict):
@@ -375,6 +381,8 @@ FIN = {g['id'] for g in SCHED if g['f']}
 import math
 XGM = {"coef": [0.014615, -1.053969, -0.006583, 0.701396, 0.744959, 0.581365, 0.23404, 0.515864, -0.249872, 0.221088, 0.319708], "intercept": 0.159986, "features": ["dist", "log1p_dist", "angle", "behind", "rebound", "quality", "type_Snap", "type_Slap", "type_Backhand", "type_Tip", "type_Default"], "train": {"shots": 13102, "goals": 1093, "seasons": [8, 5, 9, 6]}}  # fitted by xg/fit (sklearn logistic regression)
 XG_TYPES = ['Snap', 'Slap', 'Backhand', 'Tip', 'Default']
+if os.path.exists(os.path.join(HERE, 'xg_model.json')):   # a league's own model (the NHL's is fitted on NHL shots by xg_fit.py)
+    XGM = json.load(open(os.path.join(HERE, 'xg_model.json')))
 
 
 def xg_of(side, x, y, reb, qual, typ):
@@ -1077,7 +1085,7 @@ print('deep stats: skaters', len(DS), 'goalies', len(DG), 'teams', len(DT), 'lea
 print('xG/attempts for', len(ADV), 'games; model sum xG vs goals (finished games):',
       round(sum(t[3] for t in ADVT.values()), 1), sum(len(BOX[g]['goals']) for g in FIN if g in BOX))
 
-ISS = find_issues({'box': {k: v for k, v in BOX.items() if k in FIN}, 'shifts': {k: v for k, v in SHIFTS.items() if k in FIN},
+ISS = [] if LEAGUE != 'pwhl' else find_issues({'box': {k: v for k, v in BOX.items() if k in FIN}, 'shifts': {k: v for k, v in SHIFTS.items() if k in FIN},
                    'ev': {k: v for k, v in EV.items() if k in FIN}, 'pl': PL, 'str': {k: v for k, v in STR.items() if k in FIN}})
 print('issues', len(ISS))
 
@@ -1090,6 +1098,7 @@ for p in PL.values():
             del p[k]
 
 DATA = {
+    'league': LEAGUE,
     'season': raw['rosters'].get('1', {}).get('seasonName', '2026-27 Regular Season'),
     'asOf': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     'teams': TEAMS, 'sched': SCHED, 'stand': STAND, 'sk': SK, 'gk': GK, 'pl': PL,

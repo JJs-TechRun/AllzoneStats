@@ -1,53 +1,57 @@
 name: Update site
-
-# Pull the latest PWHL stats, rebuild the page and publish it on the gh-pages branch,
-# which GitHub Pages serves at https://jjs-techrun.github.io/AllzoneStats/
-# Every 10 minutes from 10 am to midnight Central (when games are played), hourly otherwise.
 on:
   schedule:
     - cron: '*/10 16-23 * * *'
     - cron: '*/10 0-5 * * *'
     - cron: '7 6-15 * * *'
-  push:
-    branches: [main]
+  push: {branches: [main]}
   workflow_dispatch:
-
-permissions:
-  contents: write
-
-concurrency:
-  group: publish
-  cancel-in-progress: false
-
+permissions: {contents: write}
+concurrency: {group: publish, cancel-in-progress: false}
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch league data and build the page
+      - name: PWHL - fetch league data and build the page
         working-directory: build
         run: |
           python3 fetch_league.py raw.json
           python3 build_data.py
           python3 inline.py
-
-      - name: Publish if anything changed
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: NHL - bring back the saved games
+        id: nhlcache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/nhl/cache
+          key: nhl-cache-${{ github.run_id }}
+          restore-keys: nhl-cache-
+      - name: NHL - fetch new and live games and build the data
+        id: nhl
+        working-directory: build
         run: |
-          if git fetch -q --depth=1 origin gh-pages && git show origin/gh-pages:index.html > live.html 2>/dev/null; then
-            if python3 build/compare_live.py live.html build/site/index.html; then
-              echo "Nothing new since the last update."
-              exit 0
-            fi
+          mkdir -p nhl/cache
+          before=$(ls -l nhl/cache | md5sum)
+          python3 fetch_nhl.py nhl/raw.json
+          AZS_DIR=nhl python3 build_data.py
+          after=$(ls -l nhl/cache | md5sum)
+          if [ "$before" != "$after" ]; then echo "save=1" >> "$GITHUB_OUTPUT"; fi
+      - name: NHL - save the games for next time
+        if: steps.nhl.outputs.save == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: build/nhl/cache
+          key: nhl-cache-${{ github.run_id }}
+      - name: Publish if anything changed
+        env: {GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}}
+        run: |
+          changed=1
+          if git fetch -q --depth=1 origin gh-pages && git show origin/gh-pages:index.html > live.html 2>/dev/null && git show origin/gh-pages:nhl.json > live_nhl.json 2>/dev/null; then
+            if python3 build/compare_live.py live.html build/site/index.html && python3 build/compare_data.py live_nhl.json build/nhl/site/data.json; then changed=0; fi
           fi
-          mkdir -p _site
-          cp build/site/index.html _site/index.html
-          touch _site/.nojekyll
-          cd _site
-          git init -q -b gh-pages
-          git add -A
+          if [ "$changed" = 0 ]; then echo "Nothing new since the last update."; exit 0; fi
+          mkdir -p _site; cp build/site/index.html _site/index.html; cp build/nhl/site/data.json _site/nhl.json; touch _site/.nojekyll
+          cd _site; git init -q -b gh-pages; git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Site update $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

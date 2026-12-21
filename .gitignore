@@ -4,3 +4,6 @@ build/site/data.json
 _site/
 __pycache__/
 *.bak.json
+build/nhl/raw.json
+build/nhl/cache/
+build/nhl/site/
