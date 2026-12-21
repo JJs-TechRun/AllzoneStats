@@ -1,6 +1,7 @@
 name: Update site
 
-# Pull the latest PWHL stats, rebuild the page and publish it to GitHub Pages.
+# Pull the latest PWHL stats, rebuild the page and publish it on the gh-pages branch,
+# which GitHub Pages serves at https://jjs-techrun.github.io/AllzoneStats/
 # Every 10 minutes from 10 am to midnight Central (when games are played), hourly otherwise.
 on:
   schedule:
@@ -12,16 +13,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: publish
   cancel-in-progress: false
 
 jobs:
-  build:
+  update:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -33,19 +32,22 @@ jobs:
           python3 fetch_league.py raw.json
           python3 build_data.py
           python3 inline.py
-          mkdir -p ../_site
-          cp site/index.html ../_site/index.html
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish if anything changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git fetch -q --depth=1 origin gh-pages && git show origin/gh-pages:index.html > live.html 2>/dev/null; then
+            if python3 build/compare_live.py live.html build/site/index.html; then
+              echo "Nothing new since the last update."
+              exit 0
+            fi
+          fi
+          mkdir -p _site
+          cp build/site/index.html _site/index.html
+          touch _site/.nojekyll
+          cd _site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Site update $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

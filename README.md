@@ -9,7 +9,7 @@ A fan-made site. Not affiliated with or endorsed by the PWHL. Stats come from th
 - `build/site/index.src.html` is the whole page (HTML, CSS and JavaScript in one file).
 - `build/fetch_league.py` pulls the season from the league's public stats feeds into `raw.json`.
 - `build/build_data.py` turns that into `site/data.json` (using `sync.json`, `videos.json` and `corrections.json` for replay timing and data fixes), and `build/inline.py` puts the data into the page as `site/index.html`.
-- `.github/workflows/update.yml` runs those three steps on a schedule and publishes the page with GitHub Pages.
+- `.github/workflows/update.yml` runs those three steps on a schedule and, when anything changed, publishes the page on the `gh-pages` branch, which GitHub Pages serves at https://jjs-techrun.github.io/AllzoneStats/
 
 To build locally:
 
