@@ -40,7 +40,7 @@ select,input[type=text],input[type=number]{min-height:44px;font-size:16px;paddin
 </head>
 <body>
 <style>
-header{background:var(--pur);color:#fff}
+header{background:var(--pur);color:#fff;position:sticky;top:0;z-index:40;transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .2s}header.hid{transform:translateY(-100%)}header.stuck{box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}@media (prefers-reduced-motion:reduce){header{transition:none}}
 header .top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:12px}
 header .brand{font:800 26px "Barlow Condensed",sans-serif;letter-spacing:.01em;color:#fff;white-space:nowrap}header .brand span{color:var(--ice)}header .brand small{font:600 13px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#b8c2cf;margin-left:12px;vertical-align:4px}@media(max-width:1180px){header .brand small{display:none}}
 nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:none}nav a{color:#d9dfe7;padding:8px 12px;border-radius:8px;font:600 17px "Barlow Condensed",sans-serif;letter-spacing:.02em}nav a:hover{background:#ffffff1a;text-decoration:none}nav a.on{background:#fff;color:#14161a}
@@ -130,7 +130,7 @@ details.gi{border-top:1px solid var(--line);padding:8px 0}details.gi summary{cur
 .favteam{display:grid;gap:12px;border-radius:16px;padding:16px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));color:var(--fg);box-shadow:inset 0 -6px 0 var(--ac)}.favteam h2{font-size:30px}.favteam>.band a{color:inherit;text-decoration:underline}.favteam .favacts{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .favgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.fgc{display:grid;gap:4px;align-content:start}.fgc .lbl,.favrec .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}.favteam .card{color:var(--ink)}
 .favrec{display:grid;gap:2px;align-content:start}.favrec b{font:800 30px/1 "Barlow Condensed",sans-serif}
-.jump{position:sticky;top:0;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:-10px 0 -12px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
+.jump{position:sticky;top:var(--hh,0px);transition:top .28s cubic-bezier(.2,.7,.2,1);z-index:6;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:-10px 0 -12px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
 .jump button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer}.jump button.on{background:var(--pur2);border-color:var(--pur2);color:#fff}
 .psec{display:grid;gap:22px}
 .pc{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));column-gap:28px}.pc .r{display:grid;grid-template-columns:minmax(8.5em,13em) 1fr 2.2em 4.6em;gap:10px;align-items:center;font-size:14px}
@@ -1251,7 +1251,17 @@ let frzT=0;addEventListener('resize',()=>{clearTimeout(frzT);frzT=setTimeout(()=
 
 /* jump links: scroll and highlight the section in view */
 let spyOn=false;
-function spyTick(){const secs=app.querySelectorAll('.psec');if(!secs.length)return;let cur=secs[0].id;for(const s of secs){if(s.getBoundingClientRect().top<=110)cur=s.id;else break}
+/* header: slides away while scrolling down, comes back as soon as you scroll up */
+const HDR=document.querySelector('header');let hdY=scrollY,hdAcc=0,hdLock=0;
+const hdH=()=>HDR.classList.contains('hid')?0:HDR.offsetHeight;
+function hdSet(hide){HDR.classList.toggle('hid',hide);document.documentElement.style.setProperty('--hh',(hide?0:HDR.offsetHeight)+'px')}
+function hdHide(ms){hdLock=performance.now()+ms;hdSet(true)}
+addEventListener('scroll',()=>{const y=Math.max(0,scrollY),dy=y-hdY;hdY=y;HDR.classList.toggle('stuck',y>2);
+  if(y<=HDR.offsetHeight){hdAcc=0;if(performance.now()>=hdLock||y<=2)hdSet(false);return}
+  if(performance.now()<hdLock||!$('#qsug').hidden)return;
+  if(dy>0){hdAcc=Math.max(0,hdAcc)+dy;if(hdAcc>30)hdSet(true)}else if(dy<0){hdAcc=Math.min(0,hdAcc)+dy;if(hdAcc<-30)hdSet(false)}},{passive:true});
+hdSet(false);
+function spyTick(){const secs=app.querySelectorAll('.psec');if(!secs.length)return;let cur=secs[0].id;for(const s of secs){if(s.getBoundingClientRect().top<=110+hdH())cur=s.id;else break}
   for(const b of app.querySelectorAll('.jump button')){const on=b.dataset.jump===cur;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);if(on){const bar=b.parentElement;bar.scrollLeft=Math.max(0,b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2)}}}}
 function spy(){if(!spyOn){spyOn=true;let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;spyTick()})},{passive:true})}spyTick()}
 
@@ -1274,7 +1284,7 @@ themeBtn.addEventListener('click',()=>setTheme(curTheme()==='dark'?'light':'dark
 /* clicks and changes for the new controls */
 app.addEventListener('click',e=>{
   const fv=e.target.closest('[data-fav]');if(fv){e.preventDefault();toggleFav(fv.dataset.fav);rerender();return}
-  const j=e.target.closest('[data-jump]');if(j){document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}
+  const j=e.target.closest('[data-jump]');if(j){hdHide(1200);document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}
   const fl=e.target.closest('[data-fl]');if(fl){FL=fl.dataset.fl;rerender();return}
   const cd=e.target.closest('[data-card]');if(cd){CARDON[cd.dataset.card]=1;rerender();return}
   const mm=e.target.closest('[data-mm]');if(mm){MAPM=mm.dataset.mm;rerender();return}
@@ -1653,7 +1663,7 @@ function render(){
   let tc=null;if(m&&/^player-/.test(h))tc=D.pl[m[1]]&&tcol(D.pl[m[1]].t);else if(m&&/^team-/.test(h)){const tid=Object.keys(D.teams).find(k=>D.teams[k].c===m[1]);tc=tid&&tcol(tid)}
   app.classList.toggle('teamed',!!tc);if(tc)app.style.setProperty('--tc',tc);
   for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href').replace(/^#(nhl|pwhl)\//,'#')==='#'+navk);
-  const sel=document.querySelector('tr.sel[id]');if(sel&&/-s\d+$/.test(h))document.getElementById('shifts')?.scrollIntoView({block:'start'});else if(!/-g\d+$/.test(h))scrollTo(0,0);else document.getElementById('shifts')?.scrollIntoView({block:'start'});
+  const sel=document.querySelector('tr.sel[id]');if(sel&&/-s\d+$/.test(h))(hdHide(600),document.getElementById('shifts')?.scrollIntoView({block:'start'}));else if(!/-g\d+$/.test(h))scrollTo(0,0);else (hdHide(600),document.getElementById('shifts')?.scrollIntoView({block:'start'}));
 }
 let lastG='';addEventListener('hashchange',()=>{if(MULTI&&(/^#nhl(\/|$)/i.test(location.hash)?'nhl':location.hash.length>1?'pwhl':LG)!==LG){location.reload();return}say.innerHTML='';const gm=route().match(/^game-(\d+)/);if(gm&&gm[1]!==lastG){SM={p:'',t:'',pid:'',blk:true};lastG=gm[1]}render();if(LV.on&&gm&&G[gm[1]]&&G[gm[1]].live&&Date.now()-LV.at>3e3)lvTick()});
 $('#ask').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;const before=location.hash;const msg=find(q);say.innerHTML=msg;if(location.hash===before)render()});
