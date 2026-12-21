@@ -1,0 +1,6 @@
+build/raw.json
+build/site/index.html
+build/site/data.json
+_site/
+__pycache__/
+*.bak.json

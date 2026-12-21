@@ -1,0 +1,53 @@
+[
+ {
+  "g": "374",
+  "p": "241",
+  "drop": [
+   [
+    3,
+    482,
+    493
+   ],
+   [
+    4,
+    36,
+    37
+   ],
+   [
+    4,
+    242,
+    246
+   ]
+  ],
+  "note": "Reported injured in this game: she took a hit with 9:19 left in the 2nd and only shows up in a few short fragments after that. The league's shift record still lists an 11-second shift for her early in the 3rd and two shifts of 1 and 4 seconds in overtime. One of those overtime entries would put four Ottawa skaters out at 3-on-3, which can't happen, so they look like scorekeeping slips. Her 3rd-period and overtime shifts are removed here, so her ice time shows 16 seconds less than the league's 8:12."
+ },
+ {
+  "g": "382",
+  "p": "337",
+  "drop_plays": [
+   [
+    "S",
+    1,
+    62
+   ]
+  ],
+  "note": "The league's play-by-play credits her with a shot on goal with 18:58 left in the 1st. The replay shows #16 Kateřina Mrázová took it, so it's moved to Mrázová here. The league's box score still counts it in Jungels' 2 shots."
+ },
+ {
+  "g": "382",
+  "p": "88",
+  "add_plays": [
+   [
+    "S",
+    1,
+    62,
+    [
+     "88"
+    ],
+    [],
+    0
+   ]
+  ],
+  "note": "Her shot on goal with 18:58 left in the 1st is added here. The league's play-by-play credits it to #20 Vivian Jungels, but the replay shows it was Mrázová. The league's box score doesn't count it in her shots."
+ }
+]
