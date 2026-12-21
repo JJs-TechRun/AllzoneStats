@@ -21,3 +21,7 @@ python3 inline.py   # writes site/index.html
 ```
 
 The replay-sync scripts (`pending.py`, `capture.js`, `ocr_bits.py`, `sync_game.py`, `process_sync.py`, `assign_periods.py`) match game clocks to the replay videos and update `sync.json` and `videos.json`.
+
+## Checking the page
+
+`checks/` has Playwright scripts that load the built page (build/site/index.html by default, or set PWHL_SITE): `sweep.py` opens every page at desktop and phone width and reports errors or sideways overflow, `shoot.py` and `banner.py` take screenshots, and `spacing.py` flags cramped or uneven spacing.
